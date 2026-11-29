@@ -54,10 +54,11 @@ export function AuthForm({
       {setupMissing && (
         <div
           role="status"
-          className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"
+          className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
         >
-          Añade las variables de Supabase en `.env.local` y reinicia el servidor
-          para habilitar las cuentas.
+          Añade las variables de Supabase en{" "}
+          <code className="font-mono text-xs">.env.local</code> y reinicia el
+          servidor para habilitar las cuentas.
         </div>
       )}
       {callbackError && (
@@ -77,6 +78,7 @@ export function AuthForm({
             <Input
               id="name"
               name="name"
+              defaultValue={state.values?.name ?? ""}
               placeholder="Tu nombre"
               autoComplete="name"
               className="h-10"
@@ -91,6 +93,7 @@ export function AuthForm({
             id="email"
             name="email"
             type="email"
+            defaultValue={state.values?.email ?? ""}
             placeholder="tu@correo.com"
             autoComplete="email"
             className="h-10"

@@ -52,9 +52,11 @@ export function PasswordRecoveryForm({
       {setupMissing && (
         <p
           role="status"
-          className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"
+          className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200"
         >
-          Configura Supabase en `.env.local` para activar esta función.
+          Configura Supabase en{" "}
+          <code className="font-mono text-xs">.env.local</code> para activar
+          esta función.
         </p>
       )}
       {notice && (
@@ -74,6 +76,7 @@ export function PasswordRecoveryForm({
               id="email"
               name="email"
               type="email"
+              defaultValue={state.values?.email ?? ""}
               autoComplete="email"
               placeholder="tu@correo.com"
               className="h-10"

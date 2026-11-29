@@ -31,7 +31,7 @@ export function ProfileForm({
         <Input
           id="profile-name"
           name="name"
-          defaultValue={displayName}
+          defaultValue={state.values?.name ?? displayName}
           autoComplete="name"
           minLength={2}
           className="h-10"

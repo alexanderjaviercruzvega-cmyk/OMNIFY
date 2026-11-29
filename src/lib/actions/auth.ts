@@ -11,6 +11,10 @@ import { createClient } from "@/lib/supabase/server"
 export interface AuthActionState {
   error?: string
   success?: string
+  values?: {
+    name?: string
+    email?: string
+  }
 }
 
 function readField(formData: FormData, name: string) {
@@ -18,18 +22,96 @@ function readField(formData: FormData, name: string) {
   return typeof value === "string" ? value : ""
 }
 
-function explainAuthError(message: string) {
-  const normalized = message.toLowerCase()
+function explainAuthError(error: unknown) {
+  const rawMessage =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" &&
+          error !== null &&
+          "message" in error &&
+          typeof (error as { message?: unknown }).message === "string"
+        ? (error as { message: string }).message
+        : ""
+  const code =
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof (error as { code?: unknown }).code === "string"
+      ? (error as { code: string }).code.toLowerCase()
+      : ""
+
+  if (rawMessage || code) {
+    console.error("[OMNIFY auth]", { code, message: rawMessage })
+  }
+
+  const normalized = rawMessage.toLowerCase()
+  if (
+    normalized.includes("fetch failed") ||
+    normalized.includes("enotfound") ||
+    normalized.includes("failed to fetch") ||
+    normalized.includes("network")
+  ) {
+    return "No se pudo conectar con Supabase. Verifica que NEXT_PUBLIC_SUPABASE_URL sea válida y esté bien escrita."
+  }
+  if (
+    normalized.includes("invalid api key") ||
+    normalized.includes("apikey") ||
+    normalized.includes("no api key")
+  ) {
+    return "La clave de Supabase (NEXT_PUBLIC_SUPABASE_ANON_KEY) no es válida."
+  }
+  if (
+    code === "over_email_send_rate_limit" ||
+    code === "over_request_rate_limit" ||
+    normalized.includes("rate limit") ||
+    normalized.includes("too many requests") ||
+    normalized.includes("security purposes")
+  ) {
+    return "Demasiados intentos en poco tiempo. Espera unos minutos antes de volver a intentarlo."
+  }
+  if (
+    code === "email_address_invalid" ||
+    normalized.includes("invalid email") ||
+    normalized.includes("unable to validate email")
+  ) {
+    return "El correo electrónico no tiene un formato válido o no está permitido."
+  }
+  if (
+    code === "signup_disabled" ||
+    code === "email_provider_disabled" ||
+    normalized.includes("signups not allowed")
+  ) {
+    return "El registro con correo está deshabilitado en la configuración de Supabase."
+  }
+  if (
+    normalized.includes("error sending confirmation email") ||
+    normalized.includes("error sending recovery email") ||
+    normalized.includes("smtp")
+  ) {
+    return "No se pudo enviar el correo desde Supabase. Revisa la configuración de correo y las Redirect URLs."
+  }
   if (normalized.includes("invalid login credentials")) {
     return "El correo o la contraseña no son correctos."
   }
   if (normalized.includes("email not confirmed")) {
     return "Confirma tu correo electrónico antes de iniciar sesión."
   }
-  if (normalized.includes("already registered")) {
+  if (
+    code === "user_already_exists" ||
+    normalized.includes("already registered")
+  ) {
     return "Ya existe una cuenta con ese correo electrónico."
   }
-  if (normalized.includes("password") && normalized.includes("least")) {
+  if (
+    code === "same_password" ||
+    normalized.includes("different from the old password")
+  ) {
+    return "La nueva contraseña debe ser diferente a la anterior."
+  }
+  if (
+    code === "weak_password" ||
+    (normalized.includes("password") && normalized.includes("least"))
+  ) {
     return "La contraseña no cumple los requisitos de seguridad."
   }
   return "No se pudo completar la solicitud. Inténtalo de nuevo."
@@ -57,12 +139,19 @@ export async function signInAction(
   const email = readField(formData, "email").trim()
   const password = readField(formData, "password")
   if (!email || !password) {
-    return { error: "Escribe tu correo y contraseña." }
+    return { error: "Escribe tu correo y contraseña.", values: { email } }
   }
 
-  const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) return { error: explainAuthError(error.message) }
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+    if (error) return { error: explainAuthError(error), values: { email } }
+  } catch (error) {
+    return { error: explainAuthError(error), values: { email } }
+  }
 
   revalidatePath("/", "layout")
   redirect(safeRedirectPath(formData.get("next")))
@@ -82,25 +171,35 @@ export async function signUpAction(
   const name = readField(formData, "name").trim()
   const email = readField(formData, "email").trim()
   const password = readField(formData, "password")
+  const values = { name, email }
   if (!name || !email || !password) {
-    return { error: "Completa todos los campos." }
+    return { error: "Completa todos los campos.", values }
   }
   if (password.length < 8) {
-    return { error: "La contraseña debe tener al menos 8 caracteres." }
+    return {
+      error: "La contraseña debe tener al menos 8 caracteres.",
+      values,
+    }
   }
 
-  const supabase = await createClient()
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: `${await getSiteUrl()}/auth/callback?next=/dashboard`,
-      data: { full_name: name },
-    },
-  })
-  if (error) return { error: explainAuthError(error.message) }
+  let hasSession = false
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: `${await getSiteUrl()}/auth/callback?next=/dashboard`,
+        data: { full_name: name },
+      },
+    })
+    if (error) return { error: explainAuthError(error), values }
+    hasSession = Boolean(data.session)
+  } catch (error) {
+    return { error: explainAuthError(error), values }
+  }
 
-  if (data.session) {
+  if (hasSession) {
     revalidatePath("/", "layout")
     redirect("/dashboard")
   }
@@ -125,11 +224,15 @@ export async function requestPasswordResetAction(
   const email = readField(formData, "email").trim()
   if (!email) return { error: "Escribe el correo asociado a tu cuenta." }
 
-  const supabase = await createClient()
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${await getSiteUrl()}/auth/callback?next=/reset-password`,
-  })
-  if (error) return { error: explainAuthError(error.message) }
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${await getSiteUrl()}/auth/callback?next=/reset-password`,
+    })
+    if (error) return { error: explainAuthError(error), values: { email } }
+  } catch (error) {
+    return { error: explainAuthError(error), values: { email } }
+  }
 
   return {
     success:
@@ -157,9 +260,13 @@ export async function updatePasswordAction(
     return { error: "Las contraseñas no coinciden." }
   }
 
-  const supabase = await createClient()
-  const { error } = await supabase.auth.updateUser({ password })
-  if (error) return { error: explainAuthError(error.message) }
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) return { error: explainAuthError(error) }
+  } catch (error) {
+    return { error: explainAuthError(error) }
+  }
 
   revalidatePath("/", "layout")
   return { success: "Tu contraseña se actualizó correctamente." }
@@ -178,7 +285,10 @@ export async function updateProfileAction(
 
   const name = readField(formData, "name").trim()
   if (name.length < 2) {
-    return { error: "El nombre debe tener al menos 2 caracteres." }
+    return {
+      error: "El nombre debe tener al menos 2 caracteres.",
+      values: { name },
+    }
   }
 
   const supabase = await createClient()
@@ -188,10 +298,14 @@ export async function updateProfileAction(
   } = await supabase.auth.getUser()
   if (userError || !user) redirect("/login")
 
-  const { error } = await supabase.auth.updateUser({
-    data: { full_name: name },
-  })
-  if (error) return { error: explainAuthError(error.message) }
+  try {
+    const { error } = await supabase.auth.updateUser({
+      data: { full_name: name },
+    })
+    if (error) return { error: explainAuthError(error), values: { name } }
+  } catch (error) {
+    return { error: explainAuthError(error), values: { name } }
+  }
 
   revalidatePath("/", "layout")
   return { success: "Tu perfil se actualizó correctamente." }
