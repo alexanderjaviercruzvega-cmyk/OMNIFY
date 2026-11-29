@@ -1,7 +1,8 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
 import Link from "next/link"
+import { Check, Loader2, ShieldCheck } from "lucide-react"
 
 import { BrandLogo } from "@/components/shared/brand-logo"
 import { GlassPanel } from "@/components/shared/glass-panel"
@@ -13,10 +14,12 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { cn } from "@/lib/utils"
 
 interface AuthFormProps {
   mode: "login" | "register"
   nextPath?: string
+  humanToken?: string
   setupMissing?: boolean
   callbackError?: boolean
 }
@@ -26,14 +29,28 @@ const initialState: AuthActionState = {}
 export function AuthForm({
   mode,
   nextPath = "/dashboard",
+  humanToken = "",
   setupMissing = false,
   callbackError = false,
 }: AuthFormProps) {
   const isLogin = mode === "login"
+  const [humanStatus, setHumanStatus] = useState<
+    "idle" | "checking" | "verified"
+  >("idle")
   const [state, formAction, pending] = useActionState(
     isLogin ? signInAction : signUpAction,
     initialState
   )
+
+  const humanVerified = isLogin || humanStatus === "verified"
+
+  function handleHumanCheck() {
+    if (humanStatus !== "idle") return
+    setHumanStatus("checking")
+    window.setTimeout(() => {
+      setHumanStatus("verified")
+    }, 350)
+  }
 
   return (
     <GlassPanel className="w-full max-w-md p-8">
@@ -115,6 +132,69 @@ export function AuthForm({
           />
         </div>
 
+        {!isLogin && (
+          <div className="space-y-2">
+            <input type="hidden" name="humanToken" value={humanToken} />
+            <input
+              type="hidden"
+              name="humanConfirmed"
+              value={humanVerified ? "true" : "false"}
+            />
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="website">Sitio web</label>
+              <input
+                id="website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+              />
+            </div>
+
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={humanStatus === "verified"}
+              onClick={handleHumanCheck}
+              disabled={humanStatus !== "idle"}
+              className={cn(
+                "flex w-full items-center justify-between gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                humanStatus === "verified"
+                  ? "border-emerald-500/40 bg-emerald-500/10"
+                  : "border-foreground/15 bg-foreground/[0.03] hover:border-foreground/25 hover:bg-foreground/[0.06]"
+              )}
+            >
+              <span className="flex items-center gap-3">
+                <span
+                  className={cn(
+                    "flex size-5 shrink-0 items-center justify-center rounded border transition-colors",
+                    humanStatus === "verified"
+                      ? "border-emerald-500 bg-emerald-500 text-white"
+                      : "border-foreground/30 bg-background/60"
+                  )}
+                >
+                  {humanStatus === "checking" && (
+                    <Loader2 className="size-3.5 animate-spin text-muted-foreground" />
+                  )}
+                  {humanStatus === "verified" && <Check className="size-3.5" />}
+                </span>
+                <span className="text-sm font-medium">
+                  {humanStatus === "checking"
+                    ? "Verificando..."
+                    : humanStatus === "verified"
+                      ? "Verificado: no eres un robot"
+                      : "No soy un robot"}
+                </span>
+              </span>
+
+              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <ShieldCheck className="size-4 text-brand-violet" />
+                <span>Seguridad</span>
+              </span>
+            </button>
+          </div>
+        )}
+
         {state.error && (
           <p
             role="alert"
@@ -132,7 +212,11 @@ export function AuthForm({
           </p>
         )}
 
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={pending || !humanVerified}
+        >
           {pending
             ? "Procesando..."
             : isLogin

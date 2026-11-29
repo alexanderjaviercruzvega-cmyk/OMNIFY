@@ -27,8 +27,23 @@ function isAuthPath(pathname: string) {
 }
 
 export async function middleware(request: NextRequest) {
-  const privatePath = isPrivatePath(request.nextUrl.pathname)
-  const authPath = isAuthPath(request.nextUrl.pathname)
+  const { pathname, searchParams } = request.nextUrl
+
+  if (
+    pathname === "/" &&
+    (searchParams.has("code") ||
+      (searchParams.has("token_hash") && searchParams.has("type")))
+  ) {
+    const callbackUrl = request.nextUrl.clone()
+    callbackUrl.pathname = "/auth/callback"
+    if (!callbackUrl.searchParams.has("next")) {
+      callbackUrl.searchParams.set("next", "/dashboard")
+    }
+    return NextResponse.redirect(callbackUrl)
+  }
+
+  const privatePath = isPrivatePath(pathname)
+  const authPath = isAuthPath(pathname)
   if (!privatePath && !authPath) return NextResponse.next({ request })
 
   if (!isSupabaseConfigured()) {

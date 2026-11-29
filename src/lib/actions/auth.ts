@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
+import { verifyHumanCheck } from "@/lib/auth/human-check"
 import { safeRedirectPath } from "@/lib/auth/redirects"
 import { isSupabaseConfigured } from "@/lib/supabase/config"
 import { createClient } from "@/lib/supabase/server"
@@ -186,6 +187,15 @@ export async function signUpAction(
     }
   }
 
+  const humanCheck = verifyHumanCheck({
+    confirmed: readField(formData, "humanConfirmed"),
+    honeypot: readField(formData, "website"),
+    token: readField(formData, "humanToken"),
+  })
+  if (!humanCheck.ok) {
+    return { error: humanCheck.error, values }
+  }
+
   let hasSession = false
   try {
     const supabase = await createClient()
@@ -210,7 +220,7 @@ export async function signUpAction(
 
   return {
     success:
-      "Cuenta creada. Revisa tu correo y confirma la dirección para iniciar sesión.",
+      "Cuenta creada. Revisa tu correo y abre el enlace de confirmación para entrar automáticamente a tu cuenta.",
   }
 }
 
