@@ -21,12 +21,9 @@ export function ToolAction({ name, href, available }: ToolActionProps) {
     return (
       <Link
         href={href}
-        className={cn(
-          buttonVariants({ variant: "outline", size: "sm" }),
-          "w-fit"
-        )}
+        className={cn(buttonVariants({ size: "sm" }), "w-fit")}
       >
-        Abrir
+        Abrir herramienta
       </Link>
     )
   }

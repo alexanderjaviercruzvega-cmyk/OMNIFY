@@ -39,21 +39,22 @@ export default function DashboardPage() {
         <div className="relative space-y-4">
           <span className="inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-xs font-medium text-muted-foreground">
             <Sparkles className="size-3.5" />
-            Fase 1 · Estructura y diseño
+            Fase 3 · Web Tools activas
           </span>
           <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
             Bienvenido a <span className="text-gradient">OMNIFY</span>
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Una plataforma, infinitas posibilidades. Construimos el ecosistema por fases:
-            primero la estructura y, después, cada herramienta.
+            Una plataforma, infinitas posibilidades. Ya puedes usar las primeras
+            herramientas de Web Tools mientras seguimos construyendo el resto del
+            ecosistema por fases.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/discover"
+              href="/web-tools"
               className={cn(buttonVariants({ size: "lg" }), "h-10 px-4")}
             >
-              Explorar secciones
+              Abrir Web Tools
               <ArrowRight className="size-4" />
             </Link>
             <Link

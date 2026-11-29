@@ -49,10 +49,9 @@ import type { Tool } from "@/types"
 /**
  * Registro central de herramientas.
  * Es la única fuente de verdad: alimenta las tarjetas de sección,
- * el buscador global y (más adelante) el menú lateral.
+ * el buscador global y el panel principal.
  *
- * Todas las herramientas están en estado "proximamente" durante la Fase 1:
- * la interfaz deja claro que todavía no están operativas.
+ * Solo pasan a "disponible" las herramientas completamente funcionales.
  */
 export const tools: Tool[] = [
   // AI Center
@@ -209,38 +208,38 @@ export const tools: Tool[] = [
   {
     id: "calculators",
     name: "Calculadoras",
-    description: "Cálculos matemáticos, financieros y científicos.",
+    description: "Calculadora estándar y científica con historial de sesión.",
     icon: Calculator,
     section: "web-tools",
     href: "/web-tools/calculators",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "unit-converter",
     name: "Conversores de unidades",
-    description: "Longitud, masa, temperatura, moneda y más.",
+    description: "Longitud, masa, temperatura, datos, tiempo, velocidad y área.",
     icon: ArrowDownUp,
     section: "web-tools",
     href: "/web-tools/unit-converter",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "qr-generator",
     name: "Generador de códigos QR",
-    description: "Crea códigos QR a partir de textos o enlaces.",
+    description: "Crea y descarga códigos QR en PNG o SVG para enlaces, Wi-Fi y texto.",
     icon: QrCode,
     section: "web-tools",
     href: "/web-tools/qr-generator",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "password-generator",
     name: "Generador de contraseñas",
-    description: "Contraseñas seguras y personalizables.",
+    description: "Contraseñas criptográficamente seguras y personalizables.",
     icon: KeyRound,
     section: "web-tools",
     href: "/web-tools/password-generator",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "stopwatch",
@@ -254,20 +253,20 @@ export const tools: Tool[] = [
   {
     id: "timer",
     name: "Temporizador",
-    description: "Cuenta atrás configurable con aviso final.",
+    description: "Cuenta atrás configurable con accesos rápidos y aviso sonoro.",
     icon: AlarmClock,
     section: "web-tools",
     href: "/web-tools/timer",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "word-counter",
     name: "Contador de palabras",
-    description: "Cuenta palabras, caracteres y líneas de un texto.",
+    description: "Cuenta palabras, caracteres, líneas, tiempo de lectura y frecuencias.",
     icon: Type,
     section: "web-tools",
     href: "/web-tools/word-counter",
-    status: "proximamente",
+    status: "disponible",
   },
 
   // My Workspace

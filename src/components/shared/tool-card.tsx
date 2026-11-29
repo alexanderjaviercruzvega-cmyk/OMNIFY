@@ -14,7 +14,11 @@ export function ToolCard({ tool }: { tool: Tool }) {
         <span className="flex size-11 items-center justify-center rounded-xl bg-foreground/5 ring-1 ring-foreground/10">
           <Icon className="size-5 text-foreground/80" />
         </span>
-        {!available && (
+        {available ? (
+          <Badge className="shrink-0 border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+            Disponible
+          </Badge>
+        ) : (
           <Badge variant="secondary" className="shrink-0">
             Próximamente
           </Badge>

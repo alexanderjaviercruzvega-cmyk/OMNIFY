@@ -11,6 +11,20 @@ import type { SectionId } from "@/types"
 export function SectionOverview({ id }: { id: SectionId }) {
   const section = getSection(id)
   const sectionTools = getToolsBySection(id)
+  const availableCount = sectionTools.filter(
+    (tool) => tool.status === "disponible"
+  ).length
+  const upcomingCount = sectionTools.length - availableCount
+
+  const summaryParts: string[] = []
+  if (availableCount > 0) {
+    summaryParts.push(
+      `${availableCount} ${availableCount === 1 ? "disponible" : "disponibles"}`
+    )
+  }
+  if (upcomingCount > 0) {
+    summaryParts.push(`${upcomingCount} en preparación`)
+  }
 
   return (
     <div className="space-y-8">
@@ -27,7 +41,7 @@ export function SectionOverview({ id }: { id: SectionId }) {
             Herramientas
           </h2>
           <span className="text-xs text-muted-foreground">
-            {sectionTools.length} en preparación
+            {summaryParts.join(" · ")}
           </span>
         </div>
 
