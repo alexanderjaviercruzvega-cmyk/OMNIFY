@@ -1,35 +1,39 @@
 "use client"
 
-import type { FormEvent } from "react"
+import { useActionState } from "react"
 import Link from "next/link"
-import { toast } from "sonner"
 
 import { BrandLogo } from "@/components/shared/brand-logo"
 import { GlassPanel } from "@/components/shared/glass-panel"
+import {
+  signInAction,
+  signUpAction,
+  type AuthActionState,
+} from "@/lib/actions/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 interface AuthFormProps {
   mode: "login" | "register"
+  nextPath?: string
+  setupMissing?: boolean
+  callbackError?: boolean
 }
 
-/**
- * Formulario de acceso. La autenticación real llega en la Fase 2, por lo que
- * el envío informa honestamente de que todavía no está disponible.
- */
-export function AuthForm({ mode }: AuthFormProps) {
-  const isLogin = mode === "login"
+const initialState: AuthActionState = {}
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    toast.info(
-      isLogin
-        ? "El inicio de sesión estará disponible en la Fase 2."
-        : "El registro estará disponible en la Fase 2.",
-      { description: "Todavía estamos preparando la autenticación." }
-    )
-  }
+export function AuthForm({
+  mode,
+  nextPath = "/dashboard",
+  setupMissing = false,
+  callbackError = false,
+}: AuthFormProps) {
+  const isLogin = mode === "login"
+  const [state, formAction, pending] = useActionState(
+    isLogin ? signInAction : signUpAction,
+    initialState
+  )
 
   return (
     <GlassPanel className="w-full max-w-md p-8">
@@ -47,7 +51,26 @@ export function AuthForm({ mode }: AuthFormProps) {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+      {setupMissing && (
+        <div
+          role="status"
+          className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200"
+        >
+          Añade las variables de Supabase en `.env.local` y reinicia el servidor
+          para habilitar las cuentas.
+        </div>
+      )}
+      {callbackError && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          El enlace expiró o no es válido. Solicita uno nuevo e inténtalo otra vez.
+        </p>
+      )}
+
+      <form action={formAction} className="mt-6 space-y-4">
+        <input type="hidden" name="next" value={nextPath} />
         {!isLogin && (
           <div className="space-y-2">
             <Label htmlFor="name">Nombre</Label>
@@ -56,6 +79,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               name="name"
               placeholder="Tu nombre"
               autoComplete="name"
+              className="h-10"
               required
             />
           </div>
@@ -69,6 +93,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             type="email"
             placeholder="tu@correo.com"
             autoComplete="email"
+            className="h-10"
             required
           />
         </div>
@@ -81,23 +106,60 @@ export function AuthForm({ mode }: AuthFormProps) {
             type="password"
             placeholder="••••••••"
             autoComplete={isLogin ? "current-password" : "new-password"}
+            minLength={isLogin ? undefined : 8}
+            className="h-10"
             required
           />
         </div>
 
-        <Button type="submit" className="w-full">
-          {isLogin ? "Entrar" : "Crear cuenta"}
+        {state.error && (
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          >
+            {state.error}
+          </p>
+        )}
+        {state.success && (
+          <p
+            role="status"
+            className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300"
+          >
+            {state.success}
+          </p>
+        )}
+
+        <Button type="submit" className="w-full" disabled={pending}>
+          {pending
+            ? "Procesando..."
+            : isLogin
+              ? "Entrar"
+              : "Crear cuenta"}
         </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {isLogin ? (
-          <>
-            ¿No tienes cuenta?{" "}
-            <Link href="/register" className="font-medium text-foreground hover:underline">
-              Regístrate
-            </Link>
-          </>
+          <span className="flex flex-col gap-3">
+            <span>
+              ¿Olvidaste tu contraseña?{" "}
+              <Link
+                href="/forgot-password"
+                className="font-medium text-foreground hover:underline"
+              >
+                Recuperarla
+              </Link>
+            </span>
+            <span>
+              ¿No tienes cuenta?{" "}
+              <Link
+                href="/register"
+                className="font-medium text-foreground hover:underline"
+              >
+                Regístrate
+              </Link>
+            </span>
+          </span>
         ) : (
           <>
             ¿Ya tienes cuenta?{" "}

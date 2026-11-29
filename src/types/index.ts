@@ -36,3 +36,9 @@ export interface PlatformSection {
   /** Clases de degradado Tailwind para el acento visual de la sección. */
   gradient: string
 }
+
+/** Datos serializables del usuario autenticado para componentes de interfaz. */
+export interface AccountSummary {
+  displayName: string
+  email: string
+}

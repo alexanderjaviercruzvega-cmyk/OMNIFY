@@ -1,16 +1,19 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { Bell, Languages, Palette, Settings as SettingsIcon, UserCog } from "lucide-react"
 
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { GlassPanel } from "@/components/shared/glass-panel"
 import { SectionHeader } from "@/components/shared/section-header"
 import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
   title: "Configuración",
 }
 
-/** Preferencias de apariencia y cuenta. Solo el tema es funcional en esta fase. */
+/** Preferencias visuales y acceso a las opciones de cuenta. */
 export default function SettingsPage() {
   return (
     <div className="space-y-8">
@@ -75,11 +78,16 @@ export default function SettingsPage() {
             <div className="space-y-1">
               <p className="font-medium">Cuenta</p>
               <p className="text-sm text-muted-foreground">
-                Perfil, seguridad y sesiones. Disponible con la autenticación.
+                Edita el nombre de tu perfil y administra el acceso.
               </p>
             </div>
           </div>
-          <Badge variant="secondary">Próximamente</Badge>
+          <Link
+            href="/profile"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+          >
+            Abrir perfil
+          </Link>
         </GlassPanel>
       </div>
     </div>
