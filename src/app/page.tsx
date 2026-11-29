@@ -5,6 +5,7 @@ import {
   Layers,
   ShieldCheck,
   Sparkles,
+  UserPlus,
   Zap,
   type LucideIcon,
 } from "lucide-react"
@@ -18,6 +19,8 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { sections } from "@/lib/constants/navigation"
 import { tools } from "@/lib/constants/tools"
+import { isSupabaseConfigured } from "@/lib/supabase/config"
+import { createClient } from "@/lib/supabase/server"
 import { cn } from "@/lib/utils"
 
 interface Feature {
@@ -48,7 +51,21 @@ const features: Feature[] = [
 ]
 
 /** Página de presentación pública de OMNIFY. */
-export default function LandingPage() {
+export default async function LandingPage() {
+  let isAuthenticated = false
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      isAuthenticated = Boolean(user)
+    } catch {
+      isAuthenticated = false
+    }
+  }
+
   return (
     <div className="relative min-h-svh">
       <AuroraBackground />
@@ -71,22 +88,33 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link
-              href="/login"
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "sm" }),
-                "hidden sm:inline-flex"
-              )}
-            >
-              Iniciar sesión
-            </Link>
-            <Link
-              href="/dashboard"
-              className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}
-            >
-              <LayoutDashboard className="size-4" />
-              Entrar
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                href="/dashboard"
+                className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}
+              >
+                <LayoutDashboard className="size-4" />
+                Ir al panel
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className={cn(
+                    buttonVariants({ variant: "ghost", size: "sm" })
+                  )}
+                >
+                  Iniciar sesión
+                </Link>
+                <Link
+                  href="/register"
+                  className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}
+                >
+                  <UserPlus className="size-4" />
+                  Crear cuenta
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -109,13 +137,34 @@ export default function LandingPage() {
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/dashboard"
-              className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
-            >
-              Explorar la plataforma
-              <ArrowRight className="size-4" />
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                href="/dashboard"
+                className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
+              >
+                Ir al panel
+                <ArrowRight className="size-4" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/register"
+                  className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
+                >
+                  Crear cuenta gratis
+                  <ArrowRight className="size-4" />
+                </Link>
+                <Link
+                  href="/login"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "h-11 px-5"
+                  )}
+                >
+                  Iniciar sesión
+                </Link>
+              </>
+            )}
             <a
               href="#secciones"
               className={cn(
@@ -128,7 +177,7 @@ export default function LandingPage() {
           </div>
 
           <p className="mt-4 text-xs text-muted-foreground">
-            Sin registro para explorar · {tools.length} herramientas en el catálogo
+            Cuenta gratuita para acceder · {tools.length} herramientas en el catálogo
           </p>
         </section>
 
@@ -180,13 +229,36 @@ export default function LandingPage() {
                 La plataforma crece por fases. Hoy puedes recorrer la estructura; después,
                 usar cada herramienta.
               </p>
-              <Link
-                href="/dashboard"
-                className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
-              >
-                Entrar al panel
-                <ArrowRight className="size-4" />
-              </Link>
+              <div className="flex flex-wrap justify-center gap-3">
+                {isAuthenticated ? (
+                  <Link
+                    href="/dashboard"
+                    className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
+                  >
+                    Entrar al panel
+                    <ArrowRight className="size-4" />
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      href="/register"
+                      className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
+                    >
+                      Crear cuenta
+                      <ArrowRight className="size-4" />
+                    </Link>
+                    <Link
+                      href="/login"
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "lg" }),
+                        "h-11 px-5"
+                      )}
+                    >
+                      Iniciar sesión
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
           </GlassPanel>
         </section>
