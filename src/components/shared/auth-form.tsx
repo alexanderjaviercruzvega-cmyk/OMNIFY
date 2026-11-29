@@ -1,12 +1,14 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { Check, Loader2, ShieldCheck } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Check, Loader2, MailCheck, ShieldCheck } from "lucide-react"
 
 import { BrandLogo } from "@/components/shared/brand-logo"
 import { GlassPanel } from "@/components/shared/glass-panel"
 import {
+  resendConfirmationAction,
   signInAction,
   signUpAction,
   type AuthActionState,
@@ -21,6 +23,7 @@ interface AuthFormProps {
   nextPath?: string
   humanToken?: string
   setupMissing?: boolean
+  emailConfirmed?: boolean
   callbackError?: boolean
 }
 
@@ -31,18 +34,68 @@ export function AuthForm({
   nextPath = "/dashboard",
   humanToken = "",
   setupMissing = false,
+  emailConfirmed = false,
   callbackError = false,
 }: AuthFormProps) {
+  const router = useRouter()
   const isLogin = mode === "login"
+  const emailInputRef = useRef<HTMLInputElement>(null)
   const [humanStatus, setHumanStatus] = useState<
     "idle" | "checking" | "verified"
   >("idle")
+  const [activatingHashSession, setActivatingHashSession] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resendMessage, setResendMessage] = useState<AuthActionState | null>(
+    null
+  )
   const [state, formAction, pending] = useActionState(
     isLogin ? signInAction : signUpAction,
     initialState
   )
 
+  useEffect(() => {
+    if (!isLogin || typeof window === "undefined") return
+    const hash = window.location.hash.replace(/^#/, "")
+    if (!hash) return
+
+    const params = new URLSearchParams(hash)
+    const accessToken = params.get("access_token")
+    const refreshToken = params.get("refresh_token")
+    if (!accessToken || !refreshToken) return
+
+    let cancelled = false
+    setActivatingHashSession(true)
+
+    void fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      }),
+    })
+      .then((res) => {
+        if (!cancelled && res.ok) {
+          router.replace(nextPath)
+          router.refresh()
+        } else if (!cancelled) {
+          setActivatingHashSession(false)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setActivatingHashSession(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isLogin, nextPath, router])
+
   const humanVerified = isLogin || humanStatus === "verified"
+  const canResend =
+    isLogin &&
+    (callbackError ||
+      Boolean(state.error?.toLowerCase().includes("confirma tu correo")))
 
   function handleHumanCheck() {
     if (humanStatus !== "idle") return
@@ -50,6 +103,15 @@ export function AuthForm({
     window.setTimeout(() => {
       setHumanStatus("verified")
     }, 350)
+  }
+
+  async function handleResend() {
+    const emailValue = emailInputRef.current?.value.trim() ?? ""
+    setResending(true)
+    setResendMessage(null)
+    const result = await resendConfirmationAction(emailValue)
+    setResendMessage(result)
+    setResending(false)
   }
 
   return (
@@ -68,6 +130,16 @@ export function AuthForm({
         </div>
       </div>
 
+      {activatingHashSession && (
+        <div
+          role="status"
+          className="mt-5 flex items-center justify-center gap-2 rounded-lg border border-brand-cyan/30 bg-brand-cyan/10 p-3 text-sm text-foreground"
+        >
+          <Loader2 className="size-4 animate-spin text-brand-cyan" />
+          Confirmando tu correo y entrando a tu cuenta...
+        </div>
+      )}
+
       {setupMissing && (
         <div
           role="status"
@@ -78,13 +150,29 @@ export function AuthForm({
           servidor para habilitar las cuentas.
         </div>
       )}
-      {callbackError && (
-        <p
-          role="alert"
-          className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+      {emailConfirmed && !activatingHashSession && (
+        <div
+          role="status"
+          className="mt-4 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300"
         >
-          El enlace expiró o no es válido. Solicita uno nuevo e inténtalo otra vez.
-        </p>
+          <MailCheck className="mt-0.5 size-4 shrink-0" />
+          <span>
+            ¡Tu correo fue confirmado! Inicia sesión con tu contraseña para
+            entrar a tu cuenta.
+          </span>
+        </div>
+      )}
+      {callbackError && !activatingHashSession && (
+        <div
+          role="alert"
+          className="mt-4 space-y-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          <p>
+            El enlace expiró, ya fue usado o se abrió en otro navegador. Si ya
+            confirmaste tu correo, intenta entrar directamente con tu contraseña
+            o solicita un enlace nuevo.
+          </p>
+        </div>
       )}
 
       <form action={formAction} className="mt-6 space-y-4">
@@ -107,6 +195,7 @@ export function AuthForm({
         <div className="space-y-2">
           <Label htmlFor="email">Correo electrónico</Label>
           <Input
+            ref={emailInputRef}
             id="email"
             name="email"
             type="email"
@@ -215,7 +304,7 @@ export function AuthForm({
         <Button
           type="submit"
           className="w-full"
-          disabled={pending || !humanVerified}
+          disabled={pending || !humanVerified || activatingHashSession}
         >
           {pending
             ? "Procesando..."
@@ -223,6 +312,36 @@ export function AuthForm({
               ? "Entrar"
               : "Crear cuenta"}
         </Button>
+
+        {canResend && (
+          <div className="space-y-2 pt-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              disabled={resending}
+              onClick={handleResend}
+            >
+              {resending
+                ? "Enviando nuevo enlace..."
+                : "Reenviar correo de confirmación"}
+            </Button>
+            {resendMessage?.error && (
+              <p role="alert" className="text-center text-xs text-destructive">
+                {resendMessage.error}
+              </p>
+            )}
+            {resendMessage?.success && (
+              <p
+                role="status"
+                className="text-center text-xs text-emerald-700 dark:text-emerald-300"
+              >
+                {resendMessage.success}
+              </p>
+            )}
+          </div>
+        )}
       </form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">

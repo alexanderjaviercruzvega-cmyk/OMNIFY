@@ -325,6 +325,41 @@ export async function updateProfileAction(
   return { success: "Tu perfil se actualizó correctamente." }
 }
 
+export async function resendConfirmationAction(
+  email: string
+): Promise<AuthActionState> {
+  if (!isSupabaseConfigured()) {
+    return {
+      error:
+        "Supabase todavía no está configurado. Añade sus variables de entorno y reinicia el servidor.",
+    }
+  }
+
+  const cleanEmail = email.trim()
+  if (!cleanEmail) {
+    return { error: "Escribe tu correo electrónico para reenviar el enlace." }
+  }
+
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: cleanEmail,
+      options: {
+        emailRedirectTo: `${await getSiteUrl()}/auth/callback?next=/dashboard`,
+      },
+    })
+    if (error) return { error: explainAuthError(error) }
+  } catch (error) {
+    return { error: explainAuthError(error) }
+  }
+
+  return {
+    success:
+      "Te enviamos un nuevo enlace de confirmación. Ábrelo desde este mismo navegador para entrar automáticamente.",
+  }
+}
+
 export async function signOutAction() {
   if (!isSupabaseConfigured()) redirect("/login?setup=supabase")
 

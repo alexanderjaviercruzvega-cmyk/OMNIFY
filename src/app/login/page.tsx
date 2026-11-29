@@ -14,7 +14,12 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; setup?: string; error?: string }>
+  searchParams: Promise<{
+    next?: string
+    setup?: string
+    error?: string
+    confirmed?: string
+  }>
 }) {
   const params = await searchParams
   if (isSupabaseConfigured()) {
@@ -34,7 +39,10 @@ export default async function LoginPage({
         setupMissing={
           params.setup === "supabase" || !isSupabaseConfigured()
         }
-        callbackError={params.error === "auth-callback"}
+        emailConfirmed={params.confirmed === "1"}
+        callbackError={
+          params.error === "auth-callback" || params.error === "otp-expired"
+        }
       />
     </div>
   )

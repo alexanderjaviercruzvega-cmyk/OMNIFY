@@ -23,12 +23,34 @@ function resolveRedirectOrigin(request: NextRequest) {
   return request.nextUrl.origin
 }
 
+function isPkceVerifierError(message: string) {
+  const normalized = message.toLowerCase()
+  return (
+    normalized.includes("code verifier") ||
+    normalized.includes("code_verifier") ||
+    normalized.includes("pkce")
+  )
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl
   const origin = resolveRedirectOrigin(request)
 
   if (!isSupabaseConfigured()) {
     return NextResponse.redirect(new URL("/login?setup=supabase", origin))
+  }
+
+  const supabaseError = searchParams.get("error_code") ?? searchParams.get("error")
+  if (supabaseError) {
+    console.error("[OMNIFY auth callback query error]", supabaseError)
+    return NextResponse.redirect(
+      new URL(
+        supabaseError.toLowerCase().includes("expired")
+          ? "/login?error=otp-expired"
+          : "/login?error=auth-callback",
+        origin
+      )
+    )
   }
 
   const code = searchParams.get("code")
@@ -66,7 +88,13 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) return response
+
     console.error("[OMNIFY auth callback code]", error.message)
+    // Si el enlace se abrió en otro navegador/incógnito sin la cookie PKCE,
+    // Supabase ya verificó el correo antes de redirigir con ?code=.
+    if (isPkceVerifierError(error.message)) {
+      return NextResponse.redirect(new URL("/login?confirmed=1", origin))
+    }
   } else if (tokenHash && otpType) {
     const { error } = await supabase.auth.verifyOtp({
       type: otpType,
