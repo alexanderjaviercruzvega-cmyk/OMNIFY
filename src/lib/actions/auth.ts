@@ -84,8 +84,9 @@ function explainAuthError(error: unknown) {
     return "El registro con correo está deshabilitado en la configuración de Supabase."
   }
   if (
-    normalized.includes("error sending confirmation email") ||
-    normalized.includes("error sending recovery email") ||
+    normalized.includes("error sending confirmation") ||
+    normalized.includes("error sending recovery") ||
+    normalized.includes("sending mail") ||
     normalized.includes("smtp")
   ) {
     return "No se pudo enviar el correo desde Supabase. Revisa la configuración de correo y las Redirect URLs."
@@ -114,7 +115,10 @@ function explainAuthError(error: unknown) {
   ) {
     return "La contraseña no cumple los requisitos de seguridad."
   }
-  return "No se pudo completar la solicitud. Inténtalo de nuevo."
+  const detail = (code || rawMessage).trim().slice(0, 120)
+  return detail
+    ? `No se pudo completar la solicitud (${detail}).`
+    : "No se pudo completar la solicitud. Inténtalo de nuevo."
 }
 
 async function getSiteUrl() {
