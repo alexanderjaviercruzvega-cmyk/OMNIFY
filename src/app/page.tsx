@@ -5,7 +5,6 @@ import {
   Layers,
   ShieldCheck,
   Sparkles,
-  UserPlus,
   Zap,
   type LucideIcon,
 } from "lucide-react"
@@ -19,8 +18,6 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { sections } from "@/lib/constants/navigation"
 import { tools } from "@/lib/constants/tools"
-import { isSupabaseConfigured } from "@/lib/supabase/config"
-import { createClient } from "@/lib/supabase/server"
 import { cn } from "@/lib/utils"
 
 interface Feature {
@@ -51,21 +48,7 @@ const features: Feature[] = [
 ]
 
 /** Página de presentación pública de OMNIFY. */
-export default async function LandingPage() {
-  let isAuthenticated = false
-
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient()
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      isAuthenticated = Boolean(user)
-    } catch {
-      isAuthenticated = false
-    }
-  }
-
+export default function LandingPage() {
   return (
     <div className="relative min-h-svh">
       <AuroraBackground />
@@ -88,33 +71,19 @@ export default async function LandingPage() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            {isAuthenticated ? (
-              <Link
-                href="/dashboard"
-                className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}
-              >
-                <LayoutDashboard className="size-4" />
-                Ir al panel
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "sm" })
-                  )}
-                >
-                  Iniciar sesión
-                </Link>
-                <Link
-                  href="/register"
-                  className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}
-                >
-                  <UserPlus className="size-4" />
-                  Crear cuenta
-                </Link>
-              </>
-            )}
+            <Link
+              href="/register"
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
+            >
+              Registrarse
+            </Link>
+            <Link
+              href="/login"
+              className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}
+            >
+              <LayoutDashboard className="size-4" />
+              Entrar
+            </Link>
           </div>
         </div>
       </header>
@@ -137,34 +106,22 @@ export default async function LandingPage() {
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            {isAuthenticated ? (
-              <Link
-                href="/dashboard"
-                className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
-              >
-                Ir al panel
-                <ArrowRight className="size-4" />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/register"
-                  className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
-                >
-                  Crear cuenta gratis
-                  <ArrowRight className="size-4" />
-                </Link>
-                <Link
-                  href="/login"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "lg" }),
-                    "h-11 px-5"
-                  )}
-                >
-                  Iniciar sesión
-                </Link>
-              </>
-            )}
+            <Link
+              href="/login"
+              className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
+            >
+              Entrar
+              <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              href="/register"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "h-11 px-5"
+              )}
+            >
+              Registrarse
+            </Link>
             <a
               href="#secciones"
               className={cn(
@@ -230,34 +187,22 @@ export default async function LandingPage() {
                 usar cada herramienta.
               </p>
               <div className="flex flex-wrap justify-center gap-3">
-                {isAuthenticated ? (
-                  <Link
-                    href="/dashboard"
-                    className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
-                  >
-                    Entrar al panel
-                    <ArrowRight className="size-4" />
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      href="/register"
-                      className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
-                    >
-                      Crear cuenta
-                      <ArrowRight className="size-4" />
-                    </Link>
-                    <Link
-                      href="/login"
-                      className={cn(
-                        buttonVariants({ variant: "outline", size: "lg" }),
-                        "h-11 px-5"
-                      )}
-                    >
-                      Iniciar sesión
-                    </Link>
-                  </>
-                )}
+                <Link
+                  href="/register"
+                  className={cn(buttonVariants({ size: "lg" }), "h-11 gap-2 px-5")}
+                >
+                  Registrarse
+                  <ArrowRight className="size-4" />
+                </Link>
+                <Link
+                  href="/login"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "h-11 px-5"
+                  )}
+                >
+                  Entrar
+                </Link>
               </div>
             </div>
           </GlassPanel>
