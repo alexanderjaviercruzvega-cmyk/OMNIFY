@@ -51,7 +51,20 @@ El perfil básico se guarda en los metadatos de Supabase Auth; no requiere una
 tabla adicional. Las páginas privadas requieren que las variables de Supabase
 estén configuradas.
 
-## 4. Despliegue
+## 4. Base de datos y archivos de My Workspace (Fase 6)
+
+Para guardar proyectos, tareas, notas, calendario, carpetas, archivos y
+favoritos en la nube asociados a cada usuario:
+
+1. En Supabase, abre **SQL Editor → New query**.
+2. Copia y pega el contenido completo de `supabase/workspace_schema.sql`.
+3. Haz clic en **Run**.
+
+Esto crea las 7 tablas privadas con **Row Level Security (RLS)** (cada usuario
+solo puede ver y editar sus propios registros) y el bucket privado
+`workspace-files` en **Supabase Storage**.
+
+## 5. Despliegue
 
 En Vercel, agrega las mismas variables en **Project → Settings → Environment
 Variables** para los entornos que vayas a publicar. Actualiza `NEXT_PUBLIC_SITE_URL`

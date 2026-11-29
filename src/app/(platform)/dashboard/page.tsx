@@ -39,23 +39,32 @@ export default function DashboardPage() {
         <div className="relative space-y-4">
           <span className="inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-xs font-medium text-muted-foreground">
             <Sparkles className="size-3.5" />
-            Fase 5 · Creative Studio activo
+            Fase 6 · My Workspace activo
           </span>
           <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
             Bienvenido a <span className="text-gradient">OMNIFY</span>
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Una plataforma, infinitas posibilidades. Ya tienes activos Creative
-            Studio, Developer Hub y Web Tools mientras seguimos expandiendo el
-            ecosistema por fases.
+            Una plataforma, infinitas posibilidades. Ya tienes activos My
+            Workspace, Creative Studio, Developer Hub y Web Tools con datos
+            asociados a tu cuenta.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/creative-studio"
+              href="/workspace"
               className={cn(buttonVariants({ size: "lg" }), "h-10 px-4")}
             >
-              Abrir Creative Studio
+              Abrir My Workspace
               <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              href="/creative-studio"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "h-10 px-4"
+              )}
+            >
+              Creative Studio
             </Link>
             <Link
               href="/developer-hub"
