@@ -36,7 +36,10 @@ function normalizeGeminiModelName(name: string) {
 async function discoverActiveGeminiModel(apiKey: string): Promise<string | null> {
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      "https://generativelanguage.googleapis.com/v1beta/models",
+      {
+        headers: { "x-goog-api-key": apiKey },
+      }
     )
     if (!res.ok) return null
 
@@ -67,9 +70,10 @@ async function discoverActiveGeminiModel(apiKey: string): Promise<string | null>
 
     if (candidates.length === 0) return null
 
-    // Prioriza el modelo flash estándar más reciente disponible para esta clave.
+    // Prioriza el modelo general más reciente disponible para esta clave.
     const preferredOrder = [
       (n: string) => n === "gemini-flash-latest",
+      (n: string) => /gemini-4.*hydrogen/.test(n),
       (n: string) => /gemini-\d+(\.\d+)?-flash$/.test(n),
       (n: string) => n.includes("flash") && !n.includes("lite"),
       (n: string) => n.includes("flash"),
@@ -84,6 +88,17 @@ async function discoverActiveGeminiModel(apiKey: string): Promise<string | null>
     return candidates[0]
   } catch {
     return null
+  }
+}
+
+function parseProviderErrorMessage(rawText: string): string {
+  try {
+    const parsed = JSON.parse(rawText) as {
+      error?: { message?: string; status?: string }
+    }
+    return parsed.error?.message?.trim() ?? ""
+  } catch {
+    return ""
   }
 }
 
@@ -148,13 +163,16 @@ async function requestGeminiModel({
   temperature: number
 }) {
   const cleanModel = normalizeGeminiModelName(model)
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`
 
   return fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
     body: JSON.stringify({
-      systemInstruction: {
+      system_instruction: {
         parts: [{ text: systemPrompt }],
       },
       contents: messages.map((msg) => ({
@@ -213,15 +231,34 @@ async function callGemini({
 
   if (!response.ok) {
     const errorPayload = await response.text().catch(() => "")
-    console.error("[OMNIFY AI Gemini]", response.status, activeModel, errorPayload.slice(0, 300))
-    if (response.status === 401 || response.status === 403) {
-      throw new Error("La clave GEMINI_API_KEY no es válida o no tiene permisos.")
+    const detail = parseProviderErrorMessage(errorPayload)
+    const lowerDetail = detail.toLowerCase()
+    console.error("[OMNIFY AI Gemini]", response.status, activeModel, detail || errorPayload.slice(0, 300))
+
+    if (
+      response.status === 401 ||
+      response.status === 403 ||
+      lowerDetail.includes("api key not valid") ||
+      lowerDetail.includes("api_key_invalid")
+    ) {
+      throw new Error(
+        "La clave GEMINI_API_KEY no es válida. Verifica en Vercel que copiaste la clave completa de Google AI Studio (empieza con AIza) sin espacios ni comillas."
+      )
+    }
+    if (lowerDetail.includes("location is not supported")) {
+      throw new Error(
+        "Google Gemini no está habilitado desde la región del servidor. Configura OPENAI_API_KEY o cambia la región de funciones en Vercel."
+      )
     }
     if (response.status === 429) {
-      throw new Error("Se alcanzó el límite de cuota temporal de Gemini. Intenta de nuevo en unos momentos.")
+      throw new Error(
+        "Se alcanzó el límite de cuota temporal de Gemini. Intenta de nuevo en unos momentos."
+      )
     }
     throw new Error(
-      `El proveedor Gemini devolvió un error (${response.status}) con el modelo ${activeModel}.`
+      detail
+        ? `Error de Gemini (${response.status} · ${activeModel}): ${detail.slice(0, 180)}`
+        : `El proveedor Gemini devolvió un error (${response.status}) con el modelo ${activeModel}.`
     )
   }
 
