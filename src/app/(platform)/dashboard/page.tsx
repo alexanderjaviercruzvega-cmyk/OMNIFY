@@ -39,50 +39,41 @@ export default function DashboardPage() {
         <div className="relative space-y-4">
           <span className="inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-xs font-medium text-muted-foreground">
             <Sparkles className="size-3.5" />
-            Fase 6 · My Workspace activo
+            Fase 7 · Learning Hub y Discover activos
           </span>
           <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
             Bienvenido a <span className="text-gradient">OMNIFY</span>
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Una plataforma, infinitas posibilidades. Ya tienes activos My
-            Workspace, Creative Studio, Developer Hub y Web Tools con datos
-            asociados a tu cuenta.
+            Una plataforma, infinitas posibilidades. Explora cursos, recursos y
+            plantillas junto a My Workspace, Creative Studio, Developer Hub y Web
+            Tools.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/workspace"
+              href="/learning"
               className={cn(buttonVariants({ size: "lg" }), "h-10 px-4")}
             >
-              Abrir My Workspace
+              Learning Hub
               <ArrowRight className="size-4" />
             </Link>
             <Link
-              href="/creative-studio"
+              href="/discover"
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
                 "h-10 px-4"
               )}
             >
-              Creative Studio
+              Discover
             </Link>
             <Link
-              href="/developer-hub"
+              href="/workspace"
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
                 "h-10 px-4"
               )}
             >
-              Developer Hub
-            </Link>
-            <Link
-              href="/web-tools"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "h-10 px-4"
-              )}
-            >
-              Web Tools
+              My Workspace
             </Link>
           </div>
         </div>

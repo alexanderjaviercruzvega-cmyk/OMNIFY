@@ -130,6 +130,20 @@ begin
   end loop;
 end $$;
 
+-- Permisos de tabla para usuarios autenticados (RLS restringe cada fila a auth.uid() = user_id)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.workspace_folders,
+  public.workspace_projects,
+  public.workspace_tasks,
+  public.workspace_notes,
+  public.workspace_events,
+  public.workspace_files,
+  public.workspace_favorites
+to authenticated;
+
+notify pgrst, 'reload schema';
+
 -- Bucket privado de Storage para archivos del usuario
 insert into storage.buckets (id, name, public)
 values ('workspace-files', 'workspace-files', false)
