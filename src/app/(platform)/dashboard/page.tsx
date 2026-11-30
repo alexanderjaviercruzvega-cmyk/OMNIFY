@@ -39,32 +39,23 @@ export default function DashboardPage() {
         <div className="relative space-y-4">
           <span className="inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-xs font-medium text-muted-foreground">
             <Sparkles className="size-3.5" />
-            Fase 7 · Learning Hub y Discover activos
+            Fase 8 · AI Center activo
           </span>
           <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
             Bienvenido a <span className="text-gradient">OMNIFY</span>
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Una plataforma, infinitas posibilidades. Explora cursos, recursos y
-            plantillas junto a My Workspace, Creative Studio, Developer Hub y Web
-            Tools.
+            Una plataforma, infinitas posibilidades. Todas las siete secciones
+            principales de OMNIFY ya cuentan con herramientas funcionales listas
+            para usar.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/learning"
+              href="/ai-center"
               className={cn(buttonVariants({ size: "lg" }), "h-10 px-4")}
             >
-              Learning Hub
+              Abrir AI Center
               <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              href="/discover"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "h-10 px-4"
-              )}
-            >
-              Discover
             </Link>
             <Link
               href="/workspace"
@@ -74,6 +65,15 @@ export default function DashboardPage() {
               )}
             >
               My Workspace
+            </Link>
+            <Link
+              href="/developer-hub"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "h-10 px-4"
+              )}
+            >
+              Developer Hub
             </Link>
           </div>
         </div>
