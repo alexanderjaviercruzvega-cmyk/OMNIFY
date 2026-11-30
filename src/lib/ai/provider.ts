@@ -27,6 +27,66 @@ export interface AiCompletionResult {
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 const DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 
+let cachedGeminiModel: string | null = null
+
+function normalizeGeminiModelName(name: string) {
+  return name.trim().replace(/^models\//, "")
+}
+
+async function discoverActiveGeminiModel(apiKey: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    )
+    if (!res.ok) return null
+
+    const data = (await res.json()) as {
+      models?: Array<{
+        name?: string
+        supportedGenerationMethods?: string[]
+      }>
+    }
+
+    const candidates = (data.models ?? [])
+      .filter(
+        (m) =>
+          typeof m.name === "string" &&
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes("generateContent")
+      )
+      .map((m) => normalizeGeminiModelName(m.name!))
+      .filter(
+        (name) =>
+          name.startsWith("gemini-") &&
+          !name.includes("embedding") &&
+          !name.includes("tts") &&
+          !name.includes("image") &&
+          !name.includes("audio") &&
+          !name.includes("robotics")
+      )
+
+    if (candidates.length === 0) return null
+
+    // Prioriza el modelo flash estándar más reciente disponible para esta clave.
+    const preferredOrder = [
+      (n: string) => n === "gemini-flash-latest",
+      (n: string) => /gemini-\d+(\.\d+)?-flash$/.test(n),
+      (n: string) => n.includes("flash") && !n.includes("lite"),
+      (n: string) => n.includes("flash"),
+      (n: string) => /gemini-\d+(\.\d+)?-pro/.test(n),
+    ]
+
+    for (const matcher of preferredOrder) {
+      const matches = candidates.filter(matcher).sort().reverse()
+      if (matches.length > 0) return matches[0]
+    }
+
+    return candidates[0]
+  } catch {
+    return null
+  }
+}
+
 /**
  * Inspecciona únicamente variables de entorno de servidor (nunca NEXT_PUBLIC_)
  * para determinar el proveedor de IA disponible sin exponer claves al cliente.
@@ -74,25 +134,23 @@ export function getAiProviderStatus(): AiProviderStatus {
   }
 }
 
-async function callGemini({
+async function requestGeminiModel({
+  apiKey,
+  model,
   systemPrompt,
   messages,
   temperature,
-  model,
 }: {
+  apiKey: string
+  model: string
   systemPrompt: string
   messages: AiChatMessage[]
   temperature: number
-  model: string
-}): Promise<AiCompletionResult> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim()
-  if (!apiKey) {
-    throw new Error("Falta la variable de entorno GEMINI_API_KEY.")
-  }
+}) {
+  const cleanModel = normalizeGeminiModelName(model)
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
-
-  const response = await fetch(endpoint, {
+  return fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -109,18 +167,65 @@ async function callGemini({
       },
     }),
   })
+}
+
+async function callGemini({
+  systemPrompt,
+  messages,
+  temperature,
+  model,
+}: {
+  systemPrompt: string
+  messages: AiChatMessage[]
+  temperature: number
+  model: string
+}): Promise<AiCompletionResult> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim()
+  if (!apiKey) {
+    throw new Error("Falta la variable de entorno GEMINI_API_KEY.")
+  }
+
+  let activeModel = normalizeGeminiModelName(cachedGeminiModel || model)
+  let response = await requestGeminiModel({
+    apiKey,
+    model: activeModel,
+    systemPrompt,
+    messages,
+    temperature,
+  })
+
+  // Si el modelo devuelve 404 (retirado o no disponible para esta clave),
+  // consultamos /v1beta/models y reintentamos automáticamente con el modelo activo.
+  if (response.status === 404) {
+    const discovered = await discoverActiveGeminiModel(apiKey)
+    if (discovered && discovered !== activeModel) {
+      activeModel = discovered
+      cachedGeminiModel = discovered
+      response = await requestGeminiModel({
+        apiKey,
+        model: activeModel,
+        systemPrompt,
+        messages,
+        temperature,
+      })
+    }
+  }
 
   if (!response.ok) {
     const errorPayload = await response.text().catch(() => "")
-    console.error("[OMNIFY AI Gemini]", response.status, errorPayload.slice(0, 300))
+    console.error("[OMNIFY AI Gemini]", response.status, activeModel, errorPayload.slice(0, 300))
     if (response.status === 401 || response.status === 403) {
       throw new Error("La clave GEMINI_API_KEY no es válida o no tiene permisos.")
     }
     if (response.status === 429) {
       throw new Error("Se alcanzó el límite de cuota temporal de Gemini. Intenta de nuevo en unos momentos.")
     }
-    throw new Error(`El proveedor Gemini devolvió un error (${response.status}).`)
+    throw new Error(
+      `El proveedor Gemini devolvió un error (${response.status}) con el modelo ${activeModel}.`
+    )
   }
+
+  cachedGeminiModel = activeModel
 
   const data = (await response.json()) as {
     candidates?: Array<{
@@ -138,7 +243,7 @@ async function callGemini({
     throw new Error("El modelo no devolvió contenido para esta solicitud.")
   }
 
-  return { text, provider: "gemini", model }
+  return { text, provider: "gemini", model: activeModel }
 }
 
 async function callOpenAi({
