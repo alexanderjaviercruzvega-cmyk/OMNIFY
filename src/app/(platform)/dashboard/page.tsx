@@ -23,7 +23,7 @@ export default function DashboardPage() {
     { label: "Secciones", value: sections.length, hint: "módulos integrados" },
     { label: "Herramientas", value: tools.length, hint: "en el catálogo" },
     { label: "Disponibles", value: available, hint: "listas para usar" },
-    { label: "En preparación", value: upcoming, hint: "próximas fases" },
+    { label: "En preparación", value: upcoming, hint: upcoming === 0 ? "catálogo completo" : "próximas fases" },
   ]
 
   return (
@@ -31,7 +31,7 @@ export default function DashboardPage() {
       <SectionHeader
         icon={LayoutDashboard}
         title="Panel"
-        description="Tu punto de partida en OMNIFY. Recorre las secciones y descubre lo que viene."
+        description="Tu punto de partida en OMNIFY. Explora las 7 secciones y sus 43 herramientas activas."
       />
 
       <GlassPanel className="relative overflow-hidden p-6 sm:p-8">
@@ -39,14 +39,14 @@ export default function DashboardPage() {
         <div className="relative space-y-4">
           <span className="inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-xs font-medium text-muted-foreground">
             <Sparkles className="size-3.5" />
-            Fase 8 · AI Center activo
+            Fase 9 · Catálogo completo ({available}/{tools.length})
           </span>
           <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
             Bienvenido a <span className="text-gradient">OMNIFY</span>
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Una plataforma, infinitas posibilidades. Todas las siete secciones
-            principales de OMNIFY ya cuentan con herramientas funcionales listas
+            Una plataforma, infinitas posibilidades. Todas las 43 herramientas
+            distribuidas en las 7 secciones de OMNIFY están activas y listas
             para usar.
           </p>
           <div className="flex flex-wrap gap-3">

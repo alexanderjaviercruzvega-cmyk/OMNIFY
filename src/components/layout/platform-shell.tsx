@@ -1,12 +1,14 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
 
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { Sidebar } from "@/components/layout/sidebar"
 import { Topbar } from "@/components/layout/topbar"
 import { AuroraBackground } from "@/components/shared/aurora-background"
 import { PageTransition } from "@/components/shared/page-transition"
+import { recordToolVisit } from "@/lib/workspace/history"
 import type { AccountSummary } from "@/types"
 
 /**
@@ -20,8 +22,13 @@ export function PlatformShell({
   children: React.ReactNode
   account: AccountSummary
 }) {
+  const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  useEffect(() => {
+    recordToolVisit(account.email || "user", pathname)
+  }, [account.email, pathname])
 
   return (
     <div className="relative flex min-h-svh">

@@ -14,6 +14,7 @@ const ALLOWED_TASKS = new Set<AiTaskType>([
   "summarize",
   "ideas",
   "coding",
+  "analyze",
 ])
 
 const MAX_MESSAGES = 16

@@ -5,6 +5,7 @@ export type AiTaskType =
   | "summarize"
   | "ideas"
   | "coding"
+  | "analyze"
 
 export interface AiChatMessage {
   role: "user" | "assistant"
@@ -356,6 +357,8 @@ const SYSTEM_PROMPTS: Record<AiTaskType, string> = {
     "Eres un estratega creativo y redactor en OMNIFY. Genera ideas prácticas, textos claros y propuestas accionables en español adaptadas al tono y formato solicitados.",
   coding:
     "Eres un ingeniero de software senior en OMNIFY. Explica, depura, refactoriza o genera código limpio, seguro y bien estructurado en español, señalando claramente causas y mejoras.",
+  analyze:
+    "Eres un analista de datos e información dentro de OMNIFY. Extrae patrones, hallazgos clave, métricas relevantes, posibles anomalías y recomendaciones prácticas en español basándote estrictamente en los datos proporcionados.",
 }
 
 /** Ejecuta una solicitud real contra el proveedor configurado por variables de entorno. */

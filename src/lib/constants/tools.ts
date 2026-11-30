@@ -85,11 +85,11 @@ export const tools: Tool[] = [
   {
     id: "info-analyzer",
     name: "Analizador de información",
-    description: "Extrae conclusiones y patrones de tus datos.",
+    description: "Inspecciona CSV, JSON o texto en local y genera hallazgos con IA.",
     icon: ChartColumn,
     section: "ai-center",
     href: "/ai-center/info-analyzer",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "coding-assistant",
@@ -141,11 +141,11 @@ export const tools: Tool[] = [
   {
     id: "media-tools",
     name: "Herramientas multimedia",
-    description: "Utilidades para audio, vídeo e imagen.",
+    description: "Comprime/convierte imágenes, extrae fotogramas de vídeo y genera ondas de audio.",
     icon: MonitorPlay,
     section: "creative-studio",
     href: "/creative-studio/media-tools",
-    status: "proximamente",
+    status: "disponible",
   },
 
   // Developer Hub
@@ -244,11 +244,11 @@ export const tools: Tool[] = [
   {
     id: "stopwatch",
     name: "Cronómetro",
-    description: "Mide tiempos con precisión de milisegundos.",
+    description: "Mide tiempos en milisegundos con vueltas, parciales y atajos de teclado.",
     icon: Timer,
     section: "web-tools",
     href: "/web-tools/stopwatch",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "timer",
@@ -336,11 +336,11 @@ export const tools: Tool[] = [
   {
     id: "history",
     name: "Historial",
-    description: "Revisa tu actividad reciente.",
+    description: "Consulta herramientas visitadas y tu actividad reciente en Workspace.",
     icon: Clock,
     section: "workspace",
     href: "/workspace/history",
-    status: "proximamente",
+    status: "disponible",
   },
 
   // Learning Hub
@@ -365,20 +365,20 @@ export const tools: Tool[] = [
   {
     id: "guides",
     name: "Guías",
-    description: "Documentación organizada por temas.",
+    description: "Documentación práctica por tema con ejemplos copiables y progreso local.",
     icon: NotebookPen,
     section: "learning",
     href: "/learning/guides",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "exercises",
     name: "Ejercicios",
-    description: "Practica con retos guiados.",
+    description: "Retos interactivos de JavaScript con pruebas automáticas en sandbox.",
     icon: ClipboardCheck,
     section: "learning",
     href: "/learning/exercises",
-    status: "proximamente",
+    status: "disponible",
   },
   {
     id: "quizzes",
@@ -392,11 +392,11 @@ export const tools: Tool[] = [
   {
     id: "learning-paths",
     name: "Rutas de aprendizaje",
-    description: "Secuencias recomendadas para dominar un tema.",
+    description: "Secuencias guiadas con hitos marcables y enlaces directos a herramientas.",
     icon: Route,
     section: "learning",
     href: "/learning/paths",
-    status: "proximamente",
+    status: "disponible",
   },
 
   // Discover
@@ -448,11 +448,11 @@ export const tools: Tool[] = [
   {
     id: "shared-projects",
     name: "Proyectos compartidos",
-    description: "Descubre creaciones de la comunidad.",
+    description: "Vitrina comunitaria filtrable con likes y publicación local de proyectos.",
     icon: Users,
     section: "discover",
     href: "/discover/shared-projects",
-    status: "proximamente",
+    status: "disponible",
   },
 ]
 
