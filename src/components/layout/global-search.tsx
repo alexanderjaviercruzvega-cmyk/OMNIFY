@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { Search } from "lucide-react"
 import { toast } from "sonner"
 
+import { usePreferences } from "@/components/providers/preferences-provider"
 import { Input } from "@/components/ui/input"
 import { sections } from "@/lib/constants/navigation"
 import { tools } from "@/lib/constants/tools"
@@ -25,6 +26,7 @@ interface SearchResult {
  */
 export function GlobalSearch() {
   const router = useRouter()
+  const { t } = usePreferences()
   const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
@@ -69,34 +71,34 @@ export function GlobalSearch() {
       .map((s) => ({
         key: `section-${s.id}`,
         name: s.name,
-        group: "Sección",
+        group: t.search.sectionGroup,
         icon: s.icon,
         onSelect: () => go(s.href),
       }))
 
     const toolResults = tools
-      .filter((t) => !q || `${t.name} ${t.description}`.toLowerCase().includes(q))
-      .map((t) => ({
-        key: `tool-${t.id}`,
-        name: t.name,
+      .filter((tool) => !q || `${tool.name} ${tool.description}`.toLowerCase().includes(q))
+      .map((tool) => ({
+        key: `tool-${tool.id}`,
+        name: tool.name,
         group:
-          t.status === "disponible"
-            ? "Herramienta · Disponible"
-            : "Herramienta · Próximamente",
-        icon: t.icon,
+          tool.status === "disponible"
+            ? t.search.toolAvailable
+            : t.search.toolUpcoming,
+        icon: tool.icon,
         onSelect: () => {
-          if (t.status === "disponible") {
-            go(t.href)
+          if (tool.status === "disponible") {
+            go(tool.href)
             return
           }
           close()
-          toast.info(`${t.name} estará disponible próximamente.`)
+          toast.info(`${tool.name} estará disponible próximamente.`)
         },
       }))
 
     // Sin búsqueda: acceso rápido a las secciones.
     return q ? [...sectionResults, ...toolResults] : sectionResults
-  }, [query, router])
+  }, [query, router, t.search.sectionGroup, t.search.toolAvailable, t.search.toolUpcoming])
 
   const modal = (
     <AnimatePresence>
@@ -125,7 +127,7 @@ export function GlobalSearch() {
             <div className="border-b p-3">
               <Input
                 autoFocus
-                placeholder="Buscar en OMNIFY…"
+                placeholder={t.search.inputPlaceholder}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 className="h-10 border-0 bg-transparent text-base focus-visible:ring-0 dark:bg-transparent"
@@ -134,7 +136,7 @@ export function GlobalSearch() {
 
             {results.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                Sin resultados para «{query}»
+                {t.search.empty}
               </p>
             ) : (
               <ul className="max-h-80 overflow-y-auto p-1.5 scrollbar-slim">
@@ -168,13 +170,13 @@ export function GlobalSearch() {
     <>
       <button
         type="button"
-        aria-label="Buscar herramientas y secciones"
+        aria-label={t.search.placeholder}
         onClick={() => setOpen(true)}
         className="flex size-9 items-center justify-center gap-2 rounded-lg border border-border/70 bg-foreground/5 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground sm:h-9 sm:w-full sm:max-w-md sm:justify-start sm:px-3"
       >
         <Search className="size-4 shrink-0" />
         <span className="hidden text-sm sm:inline">
-          Buscar herramientas y secciones…
+          {t.search.placeholder}
         </span>
         <kbd className="ml-auto hidden rounded border border-border/70 px-1.5 py-0.5 font-mono text-[10px] font-medium sm:inline">
           Ctrl K

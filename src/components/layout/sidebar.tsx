@@ -3,6 +3,7 @@
 import { PanelLeft } from "lucide-react"
 
 import { SidebarNav } from "@/components/layout/sidebar-nav"
+import { usePreferences } from "@/components/providers/preferences-provider"
 import { BrandLogo } from "@/components/shared/brand-logo"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -14,6 +15,8 @@ interface SidebarProps {
 
 /** Menú lateral de escritorio, con modo contraído. */
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
+  const { t } = usePreferences()
+
   return (
     <aside
       className={cn(
@@ -40,10 +43,10 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           size={collapsed ? "icon" : "sm"}
           onClick={onToggle}
           className={cn(collapsed ? "mx-auto" : "w-full justify-start")}
-          aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+          aria-label={collapsed ? t.nav.expandMenu : t.nav.collapseMenu}
         >
           <PanelLeft className="size-4" />
-          {!collapsed && <span>Contraer</span>}
+          {!collapsed && <span>{t.nav.collapse}</span>}
         </Button>
       </div>
     </aside>

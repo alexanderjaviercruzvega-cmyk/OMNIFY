@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { usePreferences } from "@/components/providers/preferences-provider"
 import {
   Tooltip,
   TooltipContent,
@@ -19,11 +20,19 @@ interface SidebarNavProps {
 /** Lista de navegación principal, reutilizada en escritorio y móvil. */
 export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   const pathname = usePathname()
+  const { t } = usePreferences()
+
+  function getLabel(href: string, fallback: string) {
+    if (href === "/dashboard") return t.nav.dashboard
+    if (href === "/settings") return t.nav.settings
+    return fallback
+  }
 
   return (
     <nav className="flex flex-col gap-1 px-3">
       {navItems.map((item) => {
         const Icon = item.icon
+        const label = getLabel(item.href, item.name)
         const isActive =
           pathname === item.href || pathname.startsWith(`${item.href}/`)
 
@@ -53,9 +62,9 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
               >
                 {indicator}
                 <Icon className="size-5 shrink-0" />
-                <span className="sr-only">{item.name}</span>
+                <span className="sr-only">{label}</span>
               </TooltipTrigger>
-              <TooltipContent side="right">{item.name}</TooltipContent>
+              <TooltipContent side="right">{label}</TooltipContent>
             </Tooltip>
           )
         }
@@ -69,7 +78,7 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
           >
             {indicator}
             <Icon className="size-5 shrink-0" />
-            <span className="truncate">{item.name}</span>
+            <span className="truncate">{label}</span>
           </Link>
         )
       })}
