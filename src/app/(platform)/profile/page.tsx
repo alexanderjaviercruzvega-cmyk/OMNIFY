@@ -1,12 +1,14 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import { KeyRound, UserRound } from "lucide-react"
+import { Crown, KeyRound, UserRound } from "lucide-react"
 import Link from "next/link"
 
 import { ProfileForm } from "@/components/shared/profile-form"
 import { SectionHeader } from "@/components/shared/section-header"
 import { GlassPanel } from "@/components/shared/glass-panel"
+import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
+import { getPlanById, parseStoredSubscription } from "@/lib/billing/plans"
 import { cn } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/server"
 
@@ -29,6 +31,11 @@ export default async function ProfilePage({
   const metadataName = user.user_metadata?.full_name
   const displayName =
     typeof metadataName === "string" ? metadataName : user.email ?? "Usuario"
+  const storedSub = parseStoredSubscription(user.user_metadata?.subscription)
+  const activePlan =
+    storedSub?.status === "active"
+      ? getPlanById(storedSub.planId)
+      : getPlanById("free")
   const createdAt = new Intl.DateTimeFormat("es-MX", {
     dateStyle: "long",
   }).format(new Date(user.created_at))
@@ -80,6 +87,31 @@ export default async function ProfilePage({
               className={cn(buttonVariants({ variant: "outline" }), "w-full")}
             >
               Restablecer contraseña por correo
+            </Link>
+          </GlassPanel>
+
+          <GlassPanel className="space-y-4 p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-foreground/5 ring-1 ring-foreground/10">
+                  <Crown className="size-5 text-foreground/80" />
+                </span>
+                <div>
+                  <h2 className="font-semibold">Plan actual</h2>
+                  <p className="text-xs text-muted-foreground">
+                    Simulación académica (sin cobros)
+                  </p>
+                </div>
+              </div>
+              <Badge variant={activePlan.id === "free" ? "secondary" : "default"}>
+                {activePlan.name}
+              </Badge>
+            </div>
+            <Link
+              href="/pricing"
+              className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+            >
+              Administrar o simular suscripción
             </Link>
           </GlassPanel>
 

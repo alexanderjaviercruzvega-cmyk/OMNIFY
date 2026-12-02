@@ -1,5 +1,6 @@
 import {
   Compass,
+  Crown,
   FolderKanban,
   GraduationCap,
   LayoutDashboard,
@@ -102,6 +103,7 @@ export const navItems: NavItem[] = [
     href: section.href,
     icon: section.icon,
   })),
+  { name: "Planes", href: "/pricing", icon: Crown },
   { name: "Configuración", href: "/settings", icon: Settings },
 ]
 

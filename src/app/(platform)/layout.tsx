@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 
 import { PlatformShell } from "@/components/layout/platform-shell"
+import { getPlanById, parseStoredSubscription } from "@/lib/billing/plans"
 import { isSupabaseConfigured } from "@/lib/supabase/config"
 import { createClient } from "@/lib/supabase/server"
 
@@ -25,10 +26,17 @@ export default async function PlatformLayout({
   if (!user) redirect("/login")
 
   const metadataName = user.user_metadata?.full_name
+  const storedSub = parseStoredSubscription(user.user_metadata?.subscription)
+  const activePlan =
+    storedSub?.status === "active"
+      ? getPlanById(storedSub.planId)
+      : getPlanById("free")
+
   const account = {
     displayName:
       typeof metadataName === "string" ? metadataName : user.email ?? "Usuario",
     email: user.email ?? "",
+    planLabel: activePlan.name,
   }
 
   return <PlatformShell account={account}>{children}</PlatformShell>

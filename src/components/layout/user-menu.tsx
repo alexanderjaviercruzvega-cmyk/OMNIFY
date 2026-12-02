@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { LogOut, Settings, User } from "lucide-react"
+import { Crown, LogOut, Settings, User } from "lucide-react"
 
 import { usePreferences } from "@/components/providers/preferences-provider"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -41,15 +41,26 @@ export function UserMenu({ account }: { account: AccountSummary }) {
 
       <DropdownMenuContent align="end" className="min-w-56">
         <div className="px-2 py-1.5">
-          <p className="truncate text-sm font-medium">
-            {account.displayName || t.userMenu.myAccount}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-sm font-medium">
+              {account.displayName || t.userMenu.myAccount}
+            </p>
+            {account.planLabel && (
+              <span className="shrink-0 rounded-full bg-brand-violet/15 px-2 py-0.5 text-[10px] font-medium text-brand-violet dark:text-violet-300">
+                {account.planLabel}
+              </span>
+            )}
+          </div>
           <p className="truncate text-xs text-muted-foreground">{account.email}</p>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/profile" />}>
           <User className="size-4" />
           {t.userMenu.profile}
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/pricing" />}>
+          <Crown className="size-4" />
+          {t.nav.pricing}
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/settings" />}>
           <Settings className="size-4" />

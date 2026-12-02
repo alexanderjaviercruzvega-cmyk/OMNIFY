@@ -24,6 +24,7 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
 
   function getLabel(href: string, fallback: string) {
     if (href === "/dashboard") return t.nav.dashboard
+    if (href === "/pricing") return t.nav.pricing
     if (href === "/settings") return t.nav.settings
     return fallback
   }

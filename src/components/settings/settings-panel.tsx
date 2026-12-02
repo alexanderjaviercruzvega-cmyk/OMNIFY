@@ -4,6 +4,7 @@ import {
   Bell,
   BellRing,
   Check,
+  Crown,
   Languages,
   Palette,
   Settings as SettingsIcon,
@@ -292,7 +293,33 @@ export function SettingsPanel() {
           </div>
         </GlassPanel>
 
-        <GlassPanel className="flex items-center justify-between gap-4 p-5 lg:col-span-2">
+        <GlassPanel className="flex items-center justify-between gap-4 p-5">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground/5 ring-1 ring-foreground/10">
+              <Crown className="size-5 text-foreground/80" />
+            </span>
+            <div className="space-y-1">
+              <p className="font-medium">
+                {language === "en"
+                  ? "Subscription (Simulator)"
+                  : "Suscripción (Simulador)"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {language === "en"
+                  ? "Test academic checkout, virtual cards, and payment receipt alerts."
+                  : "Prueba el checkout académico, tarjetas ficticias y alertas de recibo."}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/pricing"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+          >
+            {language === "en" ? "Open plans" : "Ver planes"}
+          </Link>
+        </GlassPanel>
+
+        <GlassPanel className="flex items-center justify-between gap-4 p-5">
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground/5 ring-1 ring-foreground/10">
               <UserCog className="size-5 text-foreground/80" />

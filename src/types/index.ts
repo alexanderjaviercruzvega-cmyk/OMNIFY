@@ -41,4 +41,5 @@ export interface PlatformSection {
 export interface AccountSummary {
   displayName: string
   email: string
+  planLabel?: string
 }

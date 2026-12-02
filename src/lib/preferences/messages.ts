@@ -3,6 +3,7 @@ export type AppLanguage = "es" | "en"
 export interface UiMessages {
   nav: {
     dashboard: string
+    pricing: string
     settings: string
     collapse: string
     expandMenu: string
@@ -70,6 +71,7 @@ export const UI_MESSAGES: Record<AppLanguage, UiMessages> = {
   es: {
     nav: {
       dashboard: "Panel",
+      pricing: "Planes",
       settings: "Configuración",
       collapse: "Contraer",
       expandMenu: "Expandir menú",
@@ -142,6 +144,7 @@ export const UI_MESSAGES: Record<AppLanguage, UiMessages> = {
   en: {
     nav: {
       dashboard: "Dashboard",
+      pricing: "Plans",
       settings: "Settings",
       collapse: "Collapse",
       expandMenu: "Expand menu",
