@@ -81,6 +81,7 @@ export const tools: Tool[] = [
     section: "ai-center",
     href: "/ai-center/idea-generator",
     status: "disponible",
+    requiresPro: true,
   },
   {
     id: "info-analyzer",
@@ -90,6 +91,7 @@ export const tools: Tool[] = [
     section: "ai-center",
     href: "/ai-center/info-analyzer",
     status: "disponible",
+    requiresPro: true,
   },
   {
     id: "coding-assistant",
@@ -99,6 +101,7 @@ export const tools: Tool[] = [
     section: "ai-center",
     href: "/ai-center/coding-assistant",
     status: "disponible",
+    requiresPro: true,
   },
 
   // Creative Studio
@@ -119,6 +122,7 @@ export const tools: Tool[] = [
     section: "creative-studio",
     href: "/creative-studio/banner-creator",
     status: "disponible",
+    requiresPro: true,
   },
   {
     id: "image-editor",
@@ -137,6 +141,7 @@ export const tools: Tool[] = [
     section: "creative-studio",
     href: "/creative-studio/thumbnail-generator",
     status: "disponible",
+    requiresPro: true,
   },
   {
     id: "media-tools",
@@ -146,6 +151,7 @@ export const tools: Tool[] = [
     section: "creative-studio",
     href: "/creative-studio/media-tools",
     status: "disponible",
+    requiresPro: true,
   },
 
   // Developer Hub
@@ -314,6 +320,7 @@ export const tools: Tool[] = [
     section: "workspace",
     href: "/workspace/files",
     status: "disponible",
+    requiresPro: true,
   },
   {
     id: "folders",
@@ -341,6 +348,7 @@ export const tools: Tool[] = [
     section: "workspace",
     href: "/workspace/history",
     status: "disponible",
+    requiresPro: true,
   },
 
   // Learning Hub

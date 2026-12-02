@@ -1,9 +1,11 @@
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Crown, Lock } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { ProGateCard } from "@/components/billing/pro-gate-card"
 import { SectionHeader } from "@/components/shared/section-header"
 import { buttonVariants } from "@/components/ui/button"
+import { getCurrentUserAccess } from "@/lib/billing/access"
 import { getSection } from "@/lib/constants/navigation"
 import { getToolsBySection } from "@/lib/constants/tools"
 import { cn } from "@/lib/utils"
@@ -17,7 +19,7 @@ interface CreativeToolPageShellProps {
  * Contenedor común para cada herramienta de Creative Studio:
  * regreso a la sección, selector rápido entre herramientas activas y cabecera unificada.
  */
-export function CreativeToolPageShell({
+export async function CreativeToolPageShell({
   toolId,
   children,
 }: CreativeToolPageShellProps) {
@@ -27,10 +29,13 @@ export function CreativeToolPageShell({
   const availableTools = creativeTools.filter(
     (item) => item.status === "disponible"
   )
+  const { hasPro } = await getCurrentUserAccess()
 
   if (!currentTool) {
     throw new Error(`Herramienta desconocida en Creative Studio: ${toolId}`)
   }
+
+  const isLocked = Boolean(currentTool.requiresPro && !hasPro)
 
   return (
     <div className="space-y-6">
@@ -67,6 +72,12 @@ export function CreativeToolPageShell({
               >
                 <Icon className="size-3.5 shrink-0" />
                 <span>{tool.name}</span>
+                {tool.requiresPro &&
+                  (hasPro ? (
+                    <Crown className="size-3 shrink-0 text-fuchsia-500" />
+                  ) : (
+                    <Lock className="size-3 shrink-0 text-muted-foreground" />
+                  ))}
               </Link>
             )
           })}
@@ -80,7 +91,15 @@ export function CreativeToolPageShell({
         gradient={section.gradient}
       />
 
-      {children}
+      {isLocked ? (
+        <ProGateCard
+          toolName={currentTool.name}
+          sectionName={section.name}
+          sectionHref={section.href}
+        />
+      ) : (
+        children
+      )}
     </div>
   )
 }

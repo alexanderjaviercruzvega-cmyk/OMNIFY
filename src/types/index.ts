@@ -23,6 +23,8 @@ export interface Tool {
   /** Ruta de la herramienta cuando esté disponible. */
   href: string
   status: ToolStatus
+  /** Si es true, requiere suscripción activa OMNIFY Pro o Equipos & Campus. */
+  requiresPro?: boolean
 }
 
 /** Sección principal de la plataforma. */

@@ -1,10 +1,12 @@
 import Link from "next/link"
-import { ArrowLeft, KeyRound, Sparkles } from "lucide-react"
+import { ArrowLeft, Crown, KeyRound, Lock, Sparkles } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { ProGateCard } from "@/components/billing/pro-gate-card"
 import { SectionHeader } from "@/components/shared/section-header"
 import { buttonVariants } from "@/components/ui/button"
 import type { AiProviderStatus } from "@/lib/ai/provider"
+import { getCurrentUserAccess } from "@/lib/billing/access"
 import { getSection } from "@/lib/constants/navigation"
 import { getToolsBySection } from "@/lib/constants/tools"
 import { cn } from "@/lib/utils"
@@ -19,7 +21,7 @@ interface AiToolShellProps {
  * Contenedor común para las herramientas de AI Center.
  * Muestra con total transparencia si hay un proveedor real conectado en servidor.
  */
-export function AiToolShell({
+export async function AiToolShell({
   toolId,
   providerStatus,
   children,
@@ -28,10 +30,13 @@ export function AiToolShell({
   const aiTools = getToolsBySection("ai-center")
   const currentTool = aiTools.find((item) => item.id === toolId)
   const availableTools = aiTools.filter((item) => item.status === "disponible")
+  const { hasPro } = await getCurrentUserAccess()
 
   if (!currentTool) {
     throw new Error(`Herramienta desconocida en AI Center: ${toolId}`)
   }
+
+  const isLocked = Boolean(currentTool.requiresPro && !hasPro)
 
   return (
     <div className="space-y-6">
@@ -68,6 +73,12 @@ export function AiToolShell({
               >
                 <Icon className="size-3.5 shrink-0" />
                 <span>{tool.name}</span>
+                {tool.requiresPro &&
+                  (hasPro ? (
+                    <Crown className="size-3 shrink-0 text-brand-violet" />
+                  ) : (
+                    <Lock className="size-3 shrink-0 text-muted-foreground" />
+                  ))}
               </Link>
             )
           })}
@@ -93,25 +104,35 @@ export function AiToolShell({
         )}
       </SectionHeader>
 
-      {!providerStatus.configured && (
-        <div
-          role="status"
-          className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200"
-        >
-          La integración real de IA está lista en el servidor, pero todavía no
-          se detecta una clave API. Agrega{" "}
-          <code className="font-mono font-semibold">GEMINI_API_KEY</code> (puedes
-          obtener una en Google AI Studio) o{" "}
-          <code className="font-mono font-semibold">OPENAI_API_KEY</code> en{" "}
-          <code className="font-mono">.env.local</code> y en{" "}
-          <strong>Vercel → Environment Variables</strong> (sin prefijo{" "}
-          <code className="font-mono">NEXT_PUBLIC_</code>) y reinicia el servidor.
-          Consulta <code className="font-mono">AI_SETUP.md</code> para los pasos
-          exactos.
-        </div>
-      )}
+      {isLocked ? (
+        <ProGateCard
+          toolName={currentTool.name}
+          sectionName={section.name}
+          sectionHref={section.href}
+        />
+      ) : (
+        <>
+          {!providerStatus.configured && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200"
+            >
+              La integración real de IA está lista en el servidor, pero todavía no
+              se detecta una clave API. Agrega{" "}
+              <code className="font-mono font-semibold">GEMINI_API_KEY</code> (puedes
+              obtener una en Google AI Studio) o{" "}
+              <code className="font-mono font-semibold">OPENAI_API_KEY</code> en{" "}
+              <code className="font-mono">.env.local</code> y en{" "}
+              <strong>Vercel → Environment Variables</strong> (sin prefijo{" "}
+              <code className="font-mono">NEXT_PUBLIC_</code>) y reinicia el servidor.
+              Consulta <code className="font-mono">AI_SETUP.md</code> para los pasos
+              exactos.
+            </div>
+          )}
 
-      {children}
+          {children}
+        </>
+      )}
     </div>
   )
 }

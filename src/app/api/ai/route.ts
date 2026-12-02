@@ -6,6 +6,7 @@ import {
   type AiChatMessage,
   type AiTaskType,
 } from "@/lib/ai/provider"
+import { resolveAccessFromMetadata } from "@/lib/billing/access"
 import { isSupabaseConfigured } from "@/lib/supabase/config"
 import { createClient } from "@/lib/supabase/server"
 
@@ -16,6 +17,8 @@ const ALLOWED_TASKS = new Set<AiTaskType>([
   "coding",
   "analyze",
 ])
+
+const PRO_AI_TASKS = new Set<AiTaskType>(["ideas", "coding", "analyze"])
 
 const MAX_MESSAGES = 16
 const MAX_TOTAL_CHARS = 24000
@@ -81,6 +84,22 @@ export async function POST(request: NextRequest) {
       { error: "Tipo de herramienta de IA no válido." },
       { status: 400 }
     )
+  }
+
+  if (PRO_AI_TASKS.has(task)) {
+    const access = resolveAccessFromMetadata(
+      user.user_metadata as Record<string, unknown> | undefined
+    )
+    if (!access.hasPro) {
+      return NextResponse.json(
+        {
+          error:
+            "Esta herramienta de IA requiere OMNIFY Pro o Equipos & Campus. Actívalo en Planes (/pricing).",
+          code: "PRO_REQUIRED",
+        },
+        { status: 403 }
+      )
+    }
   }
 
   if (!Array.isArray(body.messages) || body.messages.length === 0) {

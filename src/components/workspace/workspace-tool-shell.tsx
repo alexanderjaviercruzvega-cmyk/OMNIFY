@@ -1,9 +1,11 @@
 import Link from "next/link"
-import { ArrowLeft, Cloud, HardDrive } from "lucide-react"
+import { ArrowLeft, Cloud, Crown, HardDrive, Lock } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { ProGateCard } from "@/components/billing/pro-gate-card"
 import { SectionHeader } from "@/components/shared/section-header"
 import { buttonVariants } from "@/components/ui/button"
+import { getCurrentUserAccess } from "@/lib/billing/access"
 import { getSection } from "@/lib/constants/navigation"
 import { getToolsBySection } from "@/lib/constants/tools"
 import type { StorageMode } from "@/lib/workspace/types"
@@ -20,7 +22,7 @@ interface WorkspaceToolShellProps {
  * Muestra con total transparencia si el guardado actual usa Supabase (nube)
  * o almacenamiento local por usuario (mientras se ejecuta el SQL inicial).
  */
-export function WorkspaceToolShell({
+export async function WorkspaceToolShell({
   toolId,
   storageMode,
   children,
@@ -31,10 +33,13 @@ export function WorkspaceToolShell({
   const availableTools = workspaceTools.filter(
     (item) => item.status === "disponible"
   )
+  const { hasPro } = await getCurrentUserAccess()
 
   if (!currentTool) {
     throw new Error(`Herramienta desconocida en My Workspace: ${toolId}`)
   }
+
+  const isLocked = Boolean(currentTool.requiresPro && !hasPro)
 
   return (
     <div className="space-y-6">
@@ -71,6 +76,12 @@ export function WorkspaceToolShell({
               >
                 <Icon className="size-3.5 shrink-0" />
                 <span>{tool.name}</span>
+                {tool.requiresPro &&
+                  (hasPro ? (
+                    <Crown className="size-3 shrink-0 text-emerald-500" />
+                  ) : (
+                    <Lock className="size-3 shrink-0 text-muted-foreground" />
+                  ))}
               </Link>
             )
           })}
@@ -96,22 +107,32 @@ export function WorkspaceToolShell({
         )}
       </SectionHeader>
 
-      {storageMode === "local" && (
-        <div
-          role="status"
-          className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200"
-        >
-          Tus datos ya se guardan de forma persistente y privada por usuario en
-          este navegador. Para sincronizarlos en la nube entre dispositivos,
-          ejecuta{" "}
-          <code className="font-mono font-semibold">
-            supabase/workspace_schema.sql
-          </code>{" "}
-          en el <strong>SQL Editor</strong> de tu proyecto Supabase.
-        </div>
-      )}
+      {isLocked ? (
+        <ProGateCard
+          toolName={currentTool.name}
+          sectionName={section.name}
+          sectionHref={section.href}
+        />
+      ) : (
+        <>
+          {storageMode === "local" && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200"
+            >
+              Tus datos ya se guardan de forma persistente y privada por usuario en
+              este navegador. Para sincronizarlos en la nube entre dispositivos,
+              ejecuta{" "}
+              <code className="font-mono font-semibold">
+                supabase/workspace_schema.sql
+              </code>{" "}
+              en el <strong>SQL Editor</strong> de tu proyecto Supabase.
+            </div>
+          )}
 
-      {children}
+          {children}
+        </>
+      )}
     </div>
   )
 }
