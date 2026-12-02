@@ -32,63 +32,123 @@ function detectBrand(digits: string): string {
 
 async function trySendReceiptEmail(params: {
   to: string
+  toName: string
   subject: string
   html: string
 }): Promise<{ sent: boolean; provider: string; note: string }> {
-  const apiKey = process.env.RESEND_API_KEY?.trim()
-  if (!apiKey) {
-    return {
-      sent: false,
-      provider: "preview",
-      note: "Recibo generado en pantalla y en tu campana de notificaciones. Para enviarlo a una bandeja de correo real, añade RESEND_API_KEY (gratis en resend.com) en las variables de entorno de Vercel.",
+  const brevoKey = process.env.BREVO_API_KEY?.trim()
+  const brevoSender = process.env.BREVO_SENDER_EMAIL?.trim()
+  const brevoSenderName =
+    process.env.BREVO_SENDER_NAME?.trim() || "OMNIFY Simulación"
+
+  if (brevoKey) {
+    if (!brevoSender) {
+      return {
+        sent: false,
+        provider: "brevo",
+        note: "Falta configurar BREVO_SENDER_EMAIL en Vercel con el correo remitente verificado en tu cuenta de Brevo.",
+      }
+    }
+
+    try {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": brevoKey,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: brevoSenderName, email: brevoSender },
+          to: [{ email: params.to, name: params.toName }],
+          subject: params.subject,
+          htmlContent: params.html,
+        }),
+      })
+
+      if (!response.ok) {
+        let errMsg = `HTTP ${response.status}`
+        try {
+          const body = (await response.json()) as { message?: string }
+          if (body.message) errMsg = body.message
+        } catch {
+          // Ignorar fallo de lectura JSON.
+        }
+        return {
+          sent: false,
+          provider: "brevo",
+          note: `El plan simulado se activó, pero Brevo rechazó el envío (${errMsg}). Verifica que BREVO_API_KEY sea una clave API v3 (empieza con xkeysib-) y que BREVO_SENDER_EMAIL esté verificado en Brevo.`,
+        }
+      }
+
+      return {
+        sent: true,
+        provider: "brevo",
+        note: `Correo de confirmación enviado vía Brevo a ${params.to}.`,
+      }
+    } catch {
+      return {
+        sent: false,
+        provider: "brevo",
+        note: "No se pudo conectar con Brevo; el comprobante quedó disponible en pantalla.",
+      }
     }
   }
 
-  const from =
-    process.env.BILLING_FROM_EMAIL?.trim() ||
-    "OMNIFY Simulación <onboarding@resend.dev>"
+  const resendKey = process.env.RESEND_API_KEY?.trim()
+  if (resendKey) {
+    const from =
+      process.env.BILLING_FROM_EMAIL?.trim() ||
+      "OMNIFY Simulación <onboarding@resend.dev>"
 
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [params.to],
-        subject: params.subject,
-        html: params.html,
-      }),
-    })
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [params.to],
+          subject: params.subject,
+          html: params.html,
+        }),
+      })
 
-    if (!response.ok) {
-      let errMsg = `HTTP ${response.status}`
-      try {
-        const body = (await response.json()) as { message?: string }
-        if (body.message) errMsg = body.message
-      } catch {
-        // Ignorar fallo de lectura JSON.
+      if (!response.ok) {
+        let errMsg = `HTTP ${response.status}`
+        try {
+          const body = (await response.json()) as { message?: string }
+          if (body.message) errMsg = body.message
+        } catch {
+          // Ignorar fallo de lectura JSON.
+        }
+        return {
+          sent: false,
+          provider: "resend",
+          note: `El plan simulado se activó, pero Resend no pudo enviar el correo (${errMsg}).`,
+        }
       }
+
+      return {
+        sent: true,
+        provider: "resend",
+        note: `Correo de confirmación enviado correctamente a ${params.to}.`,
+      }
+    } catch {
       return {
         sent: false,
         provider: "resend",
-        note: `El plan simulado se activó, pero Resend no pudo enviar el correo (${errMsg}). En el plan gratis de Resend, solo puedes enviar al correo con el que creaste tu cuenta de Resend hasta verificar un dominio.`,
+        note: "No se pudo conectar con el servicio de correo; el recibo quedó disponible en pantalla.",
       }
     }
+  }
 
-    return {
-      sent: true,
-      provider: "resend",
-      note: `Correo de confirmación enviado correctamente a ${params.to}.`,
-    }
-  } catch {
-    return {
-      sent: false,
-      provider: "resend",
-      note: "No se pudo conectar con el servicio de correo; el recibo quedó disponible en pantalla.",
-    }
+  return {
+    sent: false,
+    provider: "preview",
+    note: "Recibo generado en pantalla y en tu campana de notificaciones. Para enviarlo a cualquier correo real, agrega BREVO_API_KEY y BREVO_SENDER_EMAIL en las variables de entorno de Vercel.",
   }
 }
 
@@ -281,6 +341,7 @@ export async function POST(request: Request) {
 
   const emailStatus = await trySendReceiptEmail({
     to: notifyEmail,
+    toName: cardHolder,
     subject: `[OMNIFY Simulación] Pago confirmado · ${plan.name} (${orderId})`,
     html: receiptHtml,
   })

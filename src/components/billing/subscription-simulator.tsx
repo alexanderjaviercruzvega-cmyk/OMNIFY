@@ -43,7 +43,7 @@ interface SubscriptionSimulatorProps {
   initialSubscription: SimulatedSubscription | null
   userEmail: string
   userName: string
-  resendConfigured: boolean
+  emailProvider: string | null
 }
 
 function formatCardInput(raw: string): string {
@@ -61,7 +61,7 @@ export function SubscriptionSimulator({
   initialSubscription,
   userEmail,
   userName,
-  resendConfigured,
+  emailProvider,
 }: SubscriptionSimulatorProps) {
   const router = useRouter()
   const { pushNotification } = usePreferences()
@@ -574,9 +574,9 @@ export function SubscriptionSimulator({
                   />
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  {resendConfigured
-                    ? "Servicio de correo Resend detectado: se intentará enviar la alerta real a este correo."
-                    : "Se generará la alerta en la campana de OMNIFY y la vista previa del correo aquí. (Opcional: agrega RESEND_API_KEY gratis en Vercel para envío real a tu bandeja)."}
+                  {emailProvider
+                    ? `Servicio de correo ${emailProvider} detectado: se enviará la alerta real a este correo.`
+                    : "Se generará la alerta en la campana de OMNIFY y la vista previa aquí. (Opcional: configura BREVO_API_KEY y BREVO_SENDER_EMAIL gratis en Vercel para enviarlo a cualquier correo real)."}
                 </p>
               </div>
             </div>
@@ -697,8 +697,9 @@ export function SubscriptionSimulator({
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Al confirmar el formulario, aquí verás el comprobante del pago
                 simulado, se agregará una alerta en tu campana de notificaciones
-                y (si configuras <code>RESEND_API_KEY</code>) se enviará a tu
-                correo real.
+                y (si configuras <code>BREVO_API_KEY</code> y{" "}
+                <code>BREVO_SENDER_EMAIL</code>) se enviará a cualquier correo
+                real.
               </p>
             )}
           </GlassPanel>

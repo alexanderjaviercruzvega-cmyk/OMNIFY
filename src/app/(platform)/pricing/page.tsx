@@ -27,12 +27,22 @@ export default async function PricingPage() {
       ? user.user_metadata.full_name
       : user.email?.split("@")[0] ?? "Estudiante"
 
+  const brevoConfigured = Boolean(
+    process.env.BREVO_API_KEY?.trim() && process.env.BREVO_SENDER_EMAIL?.trim()
+  )
+  const resendConfigured = Boolean(process.env.RESEND_API_KEY?.trim())
+  const emailProvider = brevoConfigured
+    ? "Brevo"
+    : resendConfigured
+      ? "Resend"
+      : null
+
   return (
     <SubscriptionSimulator
       initialSubscription={initialSubscription}
       userEmail={user.email ?? ""}
       userName={fullName}
-      resendConfigured={Boolean(process.env.RESEND_API_KEY?.trim())}
+      emailProvider={emailProvider}
     />
   )
 }
